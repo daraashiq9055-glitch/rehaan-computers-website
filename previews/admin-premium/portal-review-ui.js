@@ -14,11 +14,11 @@ export function renderReviewQuiz(host,app){
  for(const node of [...host.children])if(node===form||node.classList.contains('portal-form-pair')||node.matches('label,#bankList'))bank.append(node);
  host.append(bank);
  const tools=document.createElement('details');
- tools.innerHTML='<summary>Manage individual questions and imports</summary>';
+ tools.innerHTML='<summary>Add, edit or import individual questions</summary>';
  while(bank.firstChild)tools.append(bank.firstChild);
  bank.append(tools);
  const desk=competitionDesk(host,api,questions=>{rows=questions;host.querySelector('#bankReadiness').textContent=rows.length+' shared questions';list();});
- const routes=document.createElement('div');routes.className='quiz-centre-actions';routes.innerHTML='<button data-review-route="bank">Question Bank</button><button data-review-route="schedule">Weekly Schedule</button><button data-review-route="results">Leaderboard &amp; Results</button>';host.prepend(routes);
+ const routes=document.createElement('div');routes.className='quiz-centre-actions quiz-steps';routes.setAttribute('aria-label','Quiz workflow');routes.setAttribute('role','group');routes.innerHTML='<button data-review-route="bank">1. Questions</button><button data-review-route="schedule">2. Week</button><button data-review-route="results">3. Results</button>';host.prepend(routes);
 
  routes.onclick=event=>{const route=event.target.dataset.reviewRoute;if(!route)return;for(const button of routes.children)button.setAttribute('aria-pressed',String(button.dataset.reviewRoute===route));bank.hidden=route!=='bank';host.querySelector('#bankReadiness').hidden=bank.hidden;desk.show(route);};
  let busy=false;const task=async fn=>{if(busy)return;busy=true;form.inert=true;host.setAttribute('aria-busy','true');status.textContent='Working…';try{await fn();}catch(error){status.textContent=error.message;}finally{busy=false;form.inert=false;host.removeAttribute('aria-busy');}};
