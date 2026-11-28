@@ -16,7 +16,7 @@ const snapshot=path=>({exists:()=>docs.has(path),data:()=>timestamp(structuredCl
 const jwt=uid=>'h.'+Buffer.from(JSON.stringify({sub:uid})).toString('base64url')+'.s';
 async function auth(url,options){const uid=['student-alpha','student-beta','student-outsider','admin-0001'].find(x=>options.headers.Authorization==='Bearer '+jwt(x)),path=decodeURIComponent(new URL(url).pathname.split('/documents/')[1]||'');if(path==='admins/admin-0001'&&uid==='admin-0001')return Response.json({fields:{uid:{stringValue:uid},isAdmin:{booleanValue:true}}});if(uid&&path==='studentPortalViews/'+uid)return Response.json({fields:{uid:{stringValue:uid},enabled:{booleanValue:true},profile:{mapValue:{fields:{name:{stringValue:uid},admissionNumber:{stringValue:uid}}}}}});if(uid&&path==='studentPortalViews/'+uid+'/learning/current')return Response.json({fields:{program:{stringValue:'Computer basics'}}});return Response.json({error:'denied'},{status:403});}
 const env=db=>({DB:db,REVIEW_MODE:'true',REVIEW_ADMIN_UIDS:'admin-0001',REVIEW_STUDENT_UIDS:'student-alpha,student-beta',FIREBASE_PROJECT_ID:'rehaan-computers',ALLOWED_ORIGINS:'http://localhost:8000',QUIZ_LIMITER:{limit:async()=>({success:true})}});
-async function call(environment,path,uid='student-alpha',method='GET',input,day='2026-11-23',server=store()) {const request=new Request('https://review.test'+path,{method,headers:{Origin:'http://localhost:8000',Authorization:'Bearer '+jwt(uid),'CF-Connecting-IP':'127.0.0.1',...(input?{'Content-Type':'application/json'}:{})},...(input?{body:JSON.stringify(input)}:{})});const result=await handleReview(request,environment,auth,server,new Date(day+'T10:00:00Z'));return {status:result.status,data:await result.json()};}
+async function call(environment,path,uid='student-alpha',method='GET',input,day='2026-11-23',server=store()) {const request=new Request('https://review.test'+path,{method,headers:{Origin:'http://localhost:8000',Authorization:'Bearer '+jwt(uid),'CF-Connecting-IP':'127.0.0.1',...(input?{'Content-Type':'application/json'}:{})},...(input?{body:JSON.stringify(input)}:{})});const result=await handleReview(request,environment,auth,server,new Date(day.includes('T')?day:day+'T10:00:00Z'));return {status:result.status,data:await result.json()};}
 
 test('server Journey updates existing checklist with no admin browser, preserves corrections, and scheduled recovery is idempotent',async()=>{
  const server=store(),db=database(),environment=env(db),now=new Date('2026-11-23T10:00:00Z');
@@ -114,6 +114,14 @@ test('shared weekly competition uses confirmed Journey history, 8 correct = 8 po
   assert.equal((await call(environment,'/admin/questions/approve-group','admin-0001','POST',batch)).status,409);
  }
  await run('/admin/competition/open','admin-0001','POST',{});
+ await run('/admin/competition/open','admin-0001','POST',{});
+ const notice='quiz-live-'+initial.week;
+ assert.equal(db.sql.prepare('SELECT count(*) AS n FROM publications WHERE id=?').get(notice).n,1);
+ await deliverPublication(db,server,environment,notice,new Date('2026-11-23T10:01:00Z'));
+ for(const uid of ['student-alpha','student-beta']){
+  const notification=server.docs.get('studentPortalViews/'+uid+'/updates/centre-'+notice);
+  assert.equal(notification.title,'The weekly quiz is live');assert.equal(notification.readByStudent,false);
+ }
  const ids=new Set();
  for(const [user,points] of [['student-alpha',8],['student-beta',9]]){
   assert.equal((await run('/competition/me',user)).rank,null);
@@ -127,12 +135,30 @@ test('shared weekly competition uses confirmed Journey history, 8 correct = 8 po
    const key=q.options.indexOf(JSON.parse(bank.options_json)[bank.answer]);assert(key>=0);
    return i<points?key:i===9?null:(key+1)%4;
   });
+  for(const [index,choice] of answers.entries()){
+   const payload={day:attempt.day,index,choice};
+   const grade=await run('/competition/answer',user,'POST',payload);
+   assert.equal(grade.choice,choice);assert(grade.explanation);
+   if(index===0){
+    const replay=await run('/competition/answer',user,'POST',{...payload,choice:(choice+1)%4});
+    assert.deepEqual(replay,grade);
+    const restored=await run('/competition/today',user);assert.equal(restored.lockedAnswers.length,1);
+    assert.equal(restored.lockedAnswers[0].correct,grade.correct);assert.equal(restored.correctAnswers,undefined);
+   }
+  }
+  assert.equal((await call(environment,'/competition/submit',user,'POST',{day:attempt.day,answers:answers.map(n=>n===null?0:(n+1)%4)})).status,409);
   const submit=(choices)=>run('/competition/submit',user,'POST',{day:attempt.day,answers:choices});
   const result=await submit(answers);
   assert.equal(result.score,points);assert.equal(result.stats.points,points);assert.equal(result.rank,1);
   assert.equal(result.weeklyTotal,points);assert.equal(result.points,points);assert.equal(result.explanations.length,10);
   assert.equal((await submit(Array(10).fill(0))).stats.points,points);
  }
+ const live=await run('/competition/published');assert.equal(live.featured,'live');assert.deepEqual(live.live.students.map(r=>r.score),[9,8]);assert(!('uid' in live.live.students[0]));
+ const before=await run('/competition/me','student-alpha','GET',undefined,'2026-11-23T18:29:59.999Z');
+ const after=await run('/competition/me','student-alpha','GET',undefined,'2026-11-23T18:30:00.000Z');
+ assert(before.todaySubmitted);assert.equal(before.millisToMidnight,1);assert(!after.todaySubmitted);assert.equal(after.day,'2026-11-24');
+ assert.equal((await run('/competition/today','student-alpha','GET',undefined,'2026-11-23T18:29:59.999Z')).completed,true);
+ assert.equal((await run('/competition/today','student-alpha','GET',undefined,'2026-11-23T18:30:00.000Z')).day,'2026-11-24');
  const now=await run('/competition/me','student-alpha');
  assert.equal(now.rank,2);assert.equal(now.students.length,2);assert(now.students[1].mine);
  for(let d=24;d<=29;d++){
@@ -143,7 +169,16 @@ test('shared weekly competition uses confirmed Journey history, 8 correct = 8 po
  assert.equal((await run('/competition/published')).published,false);
  const week={week:initial.week};
  assert.equal((await call(environment,'/admin/competition/publish','admin-0001','POST',week)).status,409);
- await run('/admin/competition/preview','admin-0001','POST',week,'2026-11-30');
+ const preview=await run('/admin/competition/preview','admin-0001','POST',week,'2026-11-29');
+ await run('/admin/competition/publish','admin-0001','POST',{...week,closeEarly:true,submissions:preview.submissions},'2026-11-29T18:00:00Z');
+ assert.equal((await call(environment,'/competition/today','student-beta','GET',undefined,'2026-11-29')).status,409);
+ assert.equal((await call(environment,'/competition/submit','student-alpha','POST',{day:'2026-11-29',answers:Array(10).fill(null)},'2026-11-29')).status,409);
+ assert.equal((await run('/admin/competition','admin-0001','GET',undefined,'2026-11-29')).open,false);
+ await run('/admin/competition/open','admin-0001','POST',{},'2026-11-30');
+ const featured=await run('/competition/published','student-alpha','GET',undefined,'2026-11-30T17:59:59Z');
+ assert.equal(featured.featured,'results');assert.equal(featured.live.week,'2026-11-30');
+ const expired=await run('/competition/published','student-alpha','GET',undefined,'2026-11-30T18:00:00Z');
+ assert.equal(expired.featured,'live');assert.equal(expired.published,true);
  await run('/admin/competition/publish','admin-0001','POST',week,'2026-11-30');
  await run('/admin/competition/publish','admin-0001','POST',week,'2026-11-30');
  const official=await run('/competition/published');

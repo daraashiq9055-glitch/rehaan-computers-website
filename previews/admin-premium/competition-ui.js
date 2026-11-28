@@ -20,7 +20,7 @@ export function competitionDesk(host,api,onBank=()=>{}){
   onBank(bank.questions);
   const pending=program=>bank.questions.filter(q=>q.program===program&&['Draft','Review'].includes(q.status)&&
    (!['Notepad','WordPad','MS Word'].includes(program)||/shortcut|keystroke|ctrl\+|shift\+|alt\+/i.test(q.question)));
-  status.textContent='Week of '+state.week+' · '+state.eligibleCount+' eligible students · '+(state.open?'Open':'Waiting to open');
+  status.textContent='Week of '+state.week+' · '+state.eligibleCount+' eligible students · '+(state.published?'Results published':state.open?'Open':'Waiting to open');
   const groups=state.subjects.flatMap(s=>pending(s.program));
   const short=state.subjects.filter(s=>s.missing>pending(s.program).length);
   controls.innerHTML=`<div data-panel="bank"><button data-prepare-all ${short.length?'':'disabled'}>Prepare all missing drafts</button><button data-approve-all ${groups.length?'':'disabled'}>Approve all reviewed subjects (${groups.length})</button>`+state.subjects.map(s=>`<details><summary>${esc(s.program)} · ${s.approved}/${s.needed} approved · ${s.missing} needed</summary>
@@ -30,10 +30,10 @@ export function competitionDesk(host,api,onBank=()=>{}){
    `</div><div data-panel="schedule"><p>One shared competition · week of ${state.week}. Each eligible student receives ten questions per day.</p>
    ${state.subjects.map(s=>esc(s.program)+' · '+s.approved+'/'+s.needed+' approved').join('<br>')}<br>
    ${state.subjects.some(s=>s.missing)?'<p>Open Question Bank and approve the missing questions for the subjects above.</p>':!state.eligibleCount?'<p>A review student must sign in and save a current programme in Journey first.</p>':''}
-   <button id="openCompetition"  ${state.open||!state.eligibleCount||state.subjects.some(s=>s.missing)?'disabled':''}>${state.open?'Competition open':'Open weekly competition'}</button>
+   <button id="openCompetition"  ${state.published||state.open||!state.eligibleCount||state.subjects.some(s=>s.missing)?'disabled':''}>${state.published?'Week complete':state.open?'Competition open':'Open weekly competition'}</button>
    </div><div data-panel="results"><h3>Live standings · ${state.students.length} participants</h3><p>Equal scores are ordered by earliest last submission, then account ID.</p>
    ${state.students.map(r=>`<p>#${r.rank} · ${esc(r.name)} · ${r.score} points${r.tied?' · Tied score':''}</p>`).join('')||'<p>Awaiting the first submission.</p>'}
-   ${state.completedWeeks.map(w=>`<button data-preview="${w}">Preview podium · ${w}</button>`).join('')}<div id="finalPodium"></div></div>`;
+   ${(state.open&&state.students.length?[state.week,...state.completedWeeks]:state.completedWeeks).map(w=>`<button data-preview="${w}">Preview podium · ${w}</button>`).join('')}<div id="finalPodium"></div></div>`;
   show(route);
   controls.querySelector('#openCompetition').onclick=()=>task(async()=>{await post('/admin/competition/open');await render();});
   async function prepareSubject(program){
@@ -67,8 +67,8 @@ export function competitionDesk(host,api,onBank=()=>{}){
   controls.querySelector('[data-approve-all]').onclick=()=>task(()=>approve(groups));
   for(const b of controls.querySelectorAll('[data-preview]'))b.onclick=()=>task(async()=>{
    const week=b.dataset.preview,result=await post('/admin/competition/preview',{week});
-   const podium=controls.querySelector('#finalPodium');podium.innerHTML='<h3>Podium · '+week+'</h3>'+result.students.slice(0,3).map(r=>'<p>#'+r.rank+' · '+esc(r.name)+' · '+r.score+' points</p>').join('')+'<button>Publish weekly results</button>';
-   podium.querySelector('button').onclick=()=>task(async()=>{await post('/admin/competition/publish',{week});await render();status.textContent='Published weekly results for '+week+'.';});
+   const podium=controls.querySelector('#finalPodium');podium.innerHTML='<h3>Podium · '+week+'</h3>'+result.students.slice(0,3).map(r=>'<p>#'+r.rank+' · '+esc(r.name)+' · '+r.score+' points</p>').join('')+(week===state.week?'<p>Publishing now closes this week immediately. Only submitted scores count. The official podium is featured for 24 hours.</p>':'')+'<button>'+ (week===state.week?'Close week and publish results':'Publish weekly results')+'</button>';
+   podium.querySelector('button').onclick=()=>task(async()=>{await post('/admin/competition/publish',{week,closeEarly:week===state.week,submissions:result.submissions});await render();status.textContent='Published weekly results for '+week+'.';});
   });
  }
  void task(render);return {refresh:()=>task(render),show(value){show(value);void task(render);}};

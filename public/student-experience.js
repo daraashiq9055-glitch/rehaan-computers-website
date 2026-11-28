@@ -1,4 +1,4 @@
-import {rankPanel,standingsPanel,achievements} from './student-competition.js';
+import {rankPanel,standingsPanel,achievements} from './student-competition.js?v=20261128-live';
 import {studentPrograms,programLabel} from './student-programs.js';
 import {stages,dailyQuestions,practiceQuestions} from './student-quiz.js';
 import {learningGroups,sampleUpdates,updateFilters} from './student-portal-data.js';
@@ -15,6 +15,7 @@ const escapeText=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<'
 function readState(){try{const value=JSON.parse(localStorage.getItem(storageKey)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{};}catch{return {};}}
 let state=readState(),currentStage='',mainQuestions=[],practiceBank=[],practiceIndex=0,practiceAnswered=false,mainAnswered=false,homeMode='dashboard',activeTab='home',updateFilter='All';
 let learnedRequests=null,stopLearnedRequests=null;
+let midnightTimer;
 let statsRead=0,rankMoved=false,milestone='';
 let quizStatusError='',quizStartError='',openingFor='';
 let liveView=null,liveUid='',liveUpdates=[],liveMessages=[],liveSelection=null,selectionReady=false,followedHere=false,liveQuiz=null,liveStats=null,liveQuizAnswers=[],liveQuizIndex=0,liveUpdateError='',liveMessageError='',liveSelectionError='',liveSession=false,stopLiveWatch=null,stopLiveUpdates=null,stopLiveMessages=null,stopLiveSelection=null,loginBusy=false;
@@ -60,7 +61,7 @@ async function logout(){
  if(stopLiveUpdates){stopLiveUpdates();stopLiveUpdates=null;}
  if(stopLiveMessages){stopLiveMessages();stopLiveMessages=null;}
  if(stopLiveSelection){stopLiveSelection();stopLiveSelection=null;}
- const wasLive=liveSession;liveSession=false;statsRead++;rankMoved=false;milestone='';quizStatusError='';quizStartError='';openingFor='';liveView=null;liveUid='';liveUpdates=[];liveMessages=[];liveSelection=null;liveQuiz=null;liveStats=null;liveQuizAnswers=[];
+ clearTimeout(midnightTimer);const wasLive=liveSession;liveSession=false;statsRead++;rankMoved=false;milestone='';quizStatusError='';quizStartError='';openingFor='';liveView=null;liveUid='';liveUpdates=[];liveMessages=[];liveSelection=null;liveQuiz=null;liveStats=null;liveQuizAnswers=[];
  $('#studentImageDialog').close();$('#studentImageDialog img').removeAttribute('src');
  $('#studentUpdateDialog').close();$('#studentUpdateDetails').replaceChildren();
  $('#demoContent').replaceChildren();
@@ -123,6 +124,11 @@ async function refreshLiveStats(){
   const stats=await quizRequest(quizServiceConfig.competition?'/competition/me':'/quiz/me',{token:await auth.studentIdToken(uid)});
   if(!liveSession||liveUid!==uid||read!==statsRead)return;
   quizStatusError='';acceptStats(stats);
+  if(quizServiceConfig.competition){
+   clearTimeout(midnightTimer);
+   if(stats.millisToMidnight>0)midnightTimer=setTimeout(refreshVisible,stats.millisToMidnight+150);
+   if(liveQuiz&&liveQuiz.day!==stats.day&&homeMode==='liveQuiz'){liveQuiz=null;homeMode='dashboard';}
+  }
   if(activeTab==='home'&&homeMode==='dashboard'){
    const expanded=$('.weekly-standings details')?.open;
    showPanel('home');if(expanded&&$('.weekly-standings details'))$('.weekly-standings details').open=true;
@@ -194,6 +200,12 @@ function renderLivePanel(name){
    const header=document.createElement('section');header.className='competition-pair';
    quizCard.before(header);header.append(quizCard);header.insertAdjacentHTML('beforeend',rankPanel(liveStats,rankMoved));rankMoved=false;
    header.insertAdjacentHTML('afterend',standingsPanel(liveStats));
+   if(liveStats?.open){
+    const banner=document.createElement('button');banner.type='button';banner.className='competition-live-banner';
+    const urgency=liveStats.daysLeft===1?'Final day':liveStats.daysLeft+' days left';
+    banner.innerHTML='<span class="signal-dot" aria-hidden="true"></span><span><small>WEEKLY COMPETITION · LIVE</small><strong>'+ (liveStats.todaySubmitted?'Today’s score is in':'The quiz is live. Join in!')+'</strong><span>'+urgency+(liveStats.todaySubmitted?(liveStats.daysLeft>1?' · Next quiz at midnight IST':' · Final attempt submitted'):' · Participate now')+'</span></span><b aria-hidden="true" class="banner-arrow"></b>';
+    banner.onclick=()=>startOfficialQuiz();header.before(banner);
+   }
    const badgeBox=$('.learn-badges');if(badgeBox)badgeBox.innerHTML=achievements(liveStats);
    $('.reward-strip')?.remove();showMilestone();
   }
@@ -204,9 +216,9 @@ function renderLivePanel(name){
    detail.setAttribute('role','status');
    const submitted=quizServiceConfig.competition&&liveStats?.todaySubmitted;
    const closed=quizServiceConfig.competition&&liveStats?.open===false&&!submitted;
-   detail.textContent=quizStartError||quizStatusError||(submitted?'Your score is saved.':closed?'Your centre has not opened this week’s competition.':'10 questions · Score after submission');
+   detail.textContent=quizStartError||quizStatusError||(submitted?(liveStats?.open&&liveStats.daysLeft>1?'Next quiz at 12:00 AM IST.':'Your final score is saved.'):liveStats?.publishedAt?'Weekly results are final.':closed?'Your centre has not opened this week’s competition.':(quizServiceConfig.competition?'10 questions · Instant feedback':'10 questions · Score after submission'));
    const start=$('#liveQuizButton');start.disabled=openingFor===liveUid||closed;
-   start.textContent=closed?'Awaiting opening':start.disabled?'Opening quiz…':quizStartError?'Try again':submitted?'View result':'Start quiz';
+   start.textContent=closed?(liveStats?.publishedAt?'Competition closed':'Awaiting opening'):start.disabled?'Opening quiz…':quizStartError?'Try again':submitted?'View result':'Start quiz';
   }
   const notice=liveUpdates.find(item=>['Announcements','Holidays','Exams'].includes(item.category));
   const noticeCard=document.createElement('button');noticeCard.type='button';noticeCard.className='home-centre-notice';noticeCard.innerHTML=`<small>LATEST CENTRE NOTICE</small><strong>${escapeText(notice?.title||'No centre notice published yet')}</strong><span>View updates →</span>`;noticeCard.onclick=()=>navigate('updates');$('.student-quick-grid').after(noticeCard);
@@ -277,7 +289,12 @@ async function startOfficialQuiz(){
   const quiz=await quizRequest(quizServiceConfig.competition?'/competition/today':'/quiz/today',{token});
   if(!liveSession||liveUid!==uid||activeTab!=='home')return;
   if(!Array.isArray(quiz.questions)||quiz.questions.length!==10||quiz.questions.some(item=>!Array.isArray(item.options)||item.options.length!==4))throw Error('The published quiz is incomplete. Contact the centre.');
-  liveQuiz=quiz;liveQuizAnswers=[];liveQuizIndex=0;restoreLocalChoices(quiz);homeMode='liveQuiz';showPanel('home');history.pushState({portal:'home'},'','#student-quiz');window.scrollTo(0,0);
+  liveQuiz=quiz;liveQuizAnswers=[];liveQuizIndex=0;restoreLocalChoices(quiz);
+  if(Array.isArray(quiz.lockedAnswers)){
+   liveQuizAnswers=quiz.lockedAnswers.map(r=>r.choice);
+   liveQuizIndex=Math.min(liveQuizAnswers.length,9);
+  }
+  homeMode='liveQuiz';showPanel('home');history.pushState({portal:'home'},'','#student-quiz');window.scrollTo(0,0);
  }catch(error){
   if(!liveSession||liveUid!==uid)return;
   const programme=liveSelection?.program;
@@ -308,7 +325,7 @@ function renderLiveQuiz(){
  $('#demoContent').innerHTML=`<section class="student-section"><button class="student-back" type="button" id="backHome">← Home</button><div class="quiz-card demo-panel"><div class="quiz-meta"><span>Question</span><strong>${index+1} / 10</strong></div><div class="quiz-track"><span style="width:${liveQuizAnswers.length*10}%"></span></div><p class="quiz-topic">${escapeText(item.program||liveQuiz.program)}</p><h2>${escapeText(item.question)}</h2><div class="quiz-options">${item.options.map((option,position)=>`<button type="button" data-official-option="${position}" aria-pressed="${chosen===position}" class="${chosen===position?'selected':''}"><span>${'ABCD'[position]}</span><b>${escapeText(option)}</b></button>`).join('')}</div><p class="quiz-feedback" id="officialFeedback" role="status">${chosen===undefined?'Choose A, B, C or D. You can change your choice before continuing.':'Choice selected.'}</p><button class="quiz-next" type="button" id="officialNext" ${chosen===undefined?'disabled':''}>${index===9?'Submit final answers':'Next question'} →</button></div></section>`;
  $('#backHome').addEventListener('click',backHome);
  const choices=[...$('#demoContent').querySelectorAll('[data-official-option]')];
- choices.forEach((choice,position)=>choice.onclick=()=>{
+ if(!quizServiceConfig.competition)choices.forEach((choice,position)=>choice.onclick=()=>{
   liveQuizAnswers[index]=position;saveLocalChoices();
   for(const option of choices){
    option.classList.toggle('selected',option===choice);
@@ -318,9 +335,37 @@ function renderLiveQuiz(){
   $('#officialNext').disabled=false;
   $('#officialFeedback').textContent='✓ Selected '+ 'ABCD'[position]+': '+item.options[position]+' · '+liveQuizAnswers.length+' of 10 answered. '+(index===9?'Submit to see your score and correct answers.':'Tap another option to change, or Next question to continue.');
  });
- if(quizServiceConfig.competition&&chosen===undefined){
-  const skip=document.createElement('button');skip.type='button';skip.className='student-back';skip.textContent='Leave unanswered';
-  $('#officialNext').after(skip);skip.onclick=()=>{liveQuizAnswers[index]=null;const next=$('#officialNext');next.disabled=false;next.click();};
+ if(quizServiceConfig.competition){
+  const next=$('#officialNext'),feedback=$('#officialFeedback'),quiz=liveQuiz,uid=liveUid;
+  const saved=quiz.lockedAnswers?.[index];
+  const skip=document.createElement('button');skip.type='button';skip.className='student-back';skip.textContent='Leave unanswered';next.after(skip);
+  function showGrade(grade){
+   liveQuizAnswers[index]=grade.choice;
+   for(const [i,button] of choices.entries()){
+    button.disabled=true;button.classList.remove('selected');button.setAttribute('aria-pressed',String(i===grade.choice));
+    const right=i===grade.correct,wrong=i===grade.choice&&!right;
+    button.classList.toggle('graded-right',right);button.classList.toggle('graded-wrong',wrong);
+    if(right||wrong){const label=document.createElement('em');label.className='answer-verdict';label.textContent=right?'✓ Correct':'× Your answer';button.append(label);}
+   }
+   skip.hidden=true;next.disabled=false;feedback.textContent=(grade.choice===null?'Unanswered. ':grade.choice===grade.correct?'Correct. ':'Incorrect. ')+grade.explanation;
+   $('.quiz-track span').style.width=(index+1)*10+'%';
+  }
+  async function check(choice){
+   for(const button of choices)button.disabled=true;
+   skip.disabled=true;next.disabled=true;feedback.textContent='Checking your answer…';
+   if(choice!==null)choices[choice].classList.add('checking-choice');
+   try{
+    const auth=await import('./student-portal-auth.js?v=20261127-portal-9');
+    const grade=await quizRequest('/competition/answer',{method:'POST',body:{day:quiz.day,index,choice},token:await auth.studentIdToken(uid)});
+    if(liveUid!==uid||liveQuiz!==quiz)return;
+    (quiz.lockedAnswers??=[])[index]=grade;liveQuizAnswers[index]=grade.choice;
+    if(next.isConnected)showGrade(grade);else if(activeTab==='home'&&homeMode==='liveQuiz'&&liveQuizIndex===index)renderLiveQuiz();
+   }catch(error){if(!next.isConnected)return;choices.forEach(b=>b.disabled=false);skip.disabled=false;feedback.textContent='Could not check this answer. '+error.message;}
+   finally{choices.forEach(b=>b.classList.remove('checking-choice'));}
+  }
+  next.disabled=true;feedback.textContent='Tap an answer to lock it and see the correct choice.';
+  choices.forEach((button,i)=>button.onclick=()=>check(i));skip.onclick=()=>check(null);
+  if(saved)showGrade(saved);
  }
  $('#officialNext').addEventListener('click',async()=>{
   if(index<9){liveQuizIndex++;saveLocalChoices();renderLiveQuiz();window.scrollTo({top:0,behavior:state.reduceMotion||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});return;}
@@ -335,7 +380,7 @@ function renderLiveQuiz(){
    if(activeTab==='home'&&homeMode==='liveQuiz')renderLiveQuiz();
    void refreshLiveStats();
   }
-  catch(error){button.disabled=false;choices.forEach(choice=>choice.disabled=false);const feedback=$('#officialFeedback');if(liveSession&&liveUid===uid&&feedback)feedback.textContent='Submission failed. Your answers are still on this screen. '+(error?.message||'Try again.');}
+  catch(error){button.disabled=false;choices.forEach(choice=>choice.disabled=!!quizServiceConfig.competition);const feedback=$('#officialFeedback');if(liveSession&&liveUid===uid&&feedback)feedback.textContent='Submission failed. Your answers are still on this screen. '+(error?.message||'Try again.');}
  });
 }
 function renderHome(){
@@ -420,22 +465,38 @@ document.querySelectorAll('[data-demo-tab]').forEach(button=>button.addEventList
 document.body.classList.toggle('reduce-motion',Boolean(state.reduceMotion));
 
 // Only an explicitly published public leaderboard replaces the sample results.
-let leaguePeriod='weekly',leaderboardRequest=0;
+let leaguePeriod='weekly',leaderboardRequest=0,boardChoice=null,lastPublication;
 async function refreshLeaderboard(){
  const request=++leaderboardRequest;
  try{
   let students=[],publication=null;
-  if(quizServiceConfig.enabled){const official=await publicLeaderboard(leaguePeriod);if(request!==leaderboardRequest)return;publication=official;if(official?.published)students=official.students.filter(row=>row&&typeof row.name==='string'&&Number.isFinite(Number(row.score))&&Number(row.score)>=0).slice(0,10).map(row=>({name:row.name,display:quizServiceConfig.competition||leaguePeriod==='overall'?`${Number(row.score)} pts`:`${(row.quizDays?Number(row.score)/(Number(row.quizDays)*10)*100:0).toFixed(1)}%`}));}
+  if(quizServiceConfig.enabled){const official=await publicLeaderboard(leaguePeriod);if(request!==leaderboardRequest)return;publication=official;if(quizServiceConfig.competition){
+   if(lastPublication!==undefined&&lastPublication!==(official.publishedAt||null))boardChoice=null;
+   lastPublication=official.publishedAt||null;
+   const mode=boardChoice||official.featured||(official.live?'live':'results');
+   const live=mode==='live',view=live?official.live:official;
+   const section=$('.league-section');section.dataset.boardMode=mode;
+   section.querySelector('.podium-title').textContent=live?'LIVE TOP 10':official.published?'THE WEEKLY HONOURS':'THE HONOURS PODIUM';
+   section.querySelector('.podium.first strong').textContent=!live&&official.published?'WEEKLY CHAMPION':'FIRST PLACE';
+   section.querySelector('h2').textContent=live?'Live leaderboard':'Weekly results';
+   section.querySelector('.eyebrow').textContent=live?'WEEKLY COMPETITION':'OFFICIAL STANDINGS';
+   section.querySelector('.live-tag').textContent=live?(view?'Live':'Closed'):(official.published?'Final':'Upcoming');
+   const buttons=section.querySelectorAll('[data-league-period]');
+   buttons.forEach((b,i)=>{const active=live===(i===0);b.textContent=i===0?'Live standings':'Official results';b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+   $('.league-footnote').textContent=live?(view?'Week of '+view.week+' · Updates every minute':'No competition is open right now.'):official.published?'Week of '+official.week+' · Published '+new Date(official.publishedAt).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'}):'Results appear here when your centre publishes.';
+   publication=view;students=(view?.students||[]).map(r=>({name:r.name,display:r.score+' pts'}));
+  }else if(official?.published)students=official.students.filter(row=>row&&typeof row.name==='string'&&Number.isFinite(Number(row.score))&&Number(row.score)>=0).slice(0,10).map(row=>({name:row.name,display:quizServiceConfig.competition||leaguePeriod==='overall'?`${Number(row.score)} pts`:`${(row.quizDays?Number(row.score)/(Number(row.quizDays)*10)*100:0).toFixed(1)}%`}));}
 
-  if(!students.length){if(!$('.league-section').hidden){document.querySelectorAll('.podium').forEach(element=>{element.querySelector('small').textContent='—';element.querySelector('b').textContent='—';element.querySelector('.avatar').textContent='✦';});$('.demo-ranks').innerHTML='';$('.league-footnote').textContent='No results published yet.';}return;}
+  if(!students.length){if(!$('.league-section').hidden){document.querySelectorAll('.podium').forEach(element=>{element.querySelector('small').textContent='—';element.querySelector('b').textContent='—';element.querySelector('.avatar').textContent='✦';});$('.demo-ranks').innerHTML='';if(!quizServiceConfig.competition)$('.league-footnote').textContent='No results published yet.';}return;}
   $('.league-section').hidden=false;const top=document.querySelectorAll('.podium');
   for(const [index,position] of [1,0,2].entries()){const element=top[index],row=students[position];if(!element)continue;element.querySelector('small').textContent=row?.name||'—';element.querySelector('b').textContent=row?.display||'—';element.querySelector('.avatar').textContent=row?.name?.trim().charAt(0).toUpperCase()||'✦';}
   $('.demo-ranks').innerHTML=students.slice(3).map((row,index)=>`<li><span>${String(index+4).padStart(2,'0')}</span><b>${escapeText(row.name)}</b><strong>${escapeText(row.display)}</strong></li>`).join('');
+  if(quizServiceConfig.competition)return;
   $('.league-section .eyebrow').textContent=leaguePeriod==='weekly'?'WEEKLY RESULTS':'OVERALL POINTS';$('.league-section .live-tag').textContent='Reviewed standings';$('.league-footnote').textContent=publication?.week?'Week of '+publication.week+' · Published '+new Date(publication.publishedAt).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'}):'Standings refresh automatically every minute while this page is open.';
  }catch{if(quizServiceConfig.competition) $('.league-footnote').textContent='Could not refresh the published standings. Retrying automatically.';}
 }
-document.querySelectorAll('[data-league-period]').forEach(button=>button.addEventListener('click',()=>{leaguePeriod=button.dataset.leaguePeriod;document.querySelectorAll('[data-league-period]').forEach(item=>{const active=item===button;item.classList.toggle('active',active);item.setAttribute('aria-pressed',String(active));});void refreshLeaderboard();}));
-if(quizServiceConfig.competition)document.querySelector('[data-league-period="overall"]').hidden=true;
+document.querySelectorAll('[data-league-period]').forEach(button=>button.addEventListener('click',()=>{leaguePeriod=button.dataset.leaguePeriod;if(quizServiceConfig.competition)boardChoice=leaguePeriod==='weekly'?'live':'results';document.querySelectorAll('[data-league-period]').forEach(item=>{const active=item===button;item.classList.toggle('active',active);item.setAttribute('aria-pressed',String(active));});void refreshLeaderboard();}));
+if(quizServiceConfig.competition){const tabs=document.querySelectorAll('[data-league-period]');tabs[0].textContent='Live standings';tabs[1].textContent='Official results';}
 function refreshVisible(){if(document.hidden)return;if(liveSession)void refreshLiveStats();else void refreshLeaderboard();}
 refreshVisible();setInterval(refreshVisible,60_000);document.addEventListener('visibilitychange',refreshVisible);window.addEventListener('pageshow',refreshVisible);
 

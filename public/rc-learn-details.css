@@ -114,3 +114,56 @@
 }
 
 .competition-pair>.my-week-rank{grid-column:2;grid-row:1;min-width:0}.competition-pair .gold-button{width:100%;margin-top:auto}.competition-pair small{line-height:1.3}.competition-pair .student-quiz-entry>div{min-width:0}
+
+/* Competition signage, standings and checked answers share the portal metals. */
+.competition-live-banner {
+  position: relative; isolation: isolate; overflow: hidden; order: -3;
+  display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 13px;
+  width: 100%; min-height: 84px; padding: 14px 18px; text-align: left; cursor: pointer;
+  color: #ffedc6; border: 1px solid #c6a96888; border-radius: 14px;
+  background: radial-gradient(ellipse at top right,#8f71352f,transparent 66%),linear-gradient(116deg,#222a35,#101b2c 74%);
+}
+.competition-live-banner::after,.league-section[data-board-mode] .podium.first::after {
+  content: ""; position: absolute; inset: -40% -10%; pointer-events: none;
+  background: linear-gradient(105deg,transparent 40%,#ffe5a61d 50%,transparent 60%); transform: translateX(-120%);
+}
+.competition-live-banner>span:nth-child(2){display:grid;gap:4px}
+.competition-live-banner small {font:600 9px/1.3 system-ui;letter-spacing:.16em;color:#e6c788}
+.competition-live-banner strong {font:22px/1.12 Georgia,serif;color:#fff3d9}
+.competition-live-banner span span {font:12px/1.4 system-ui;color:#d2d9e1}
+.competition-live-banner>b {font-size:22px;color:#f8d990}
+.signal-dot {display:block;width:9px;height:9px;background:#eccb85;border-radius:50%;box-shadow:0 0 0 4px #e8c57820}
+.league-section[data-board-mode] .live-tag{display:inline-flex!important;align-items:center;flex-shrink:0;gap:6px;border-radius:30px;border:1px solid #c5aa775c;background:#1b2838;color:#f4deb0;padding:5px 9px;font:600 11px system-ui}
+.league-section[data-board-mode] .live-tag::before{content:"";height:6px;width:6px;border-radius:50%;background:currentColor}
+.league-section[data-board-mode="results"] .live-tag::before{content:"✦";width:auto;height:auto;background:none}
+.league-section[data-board-mode="results"] .league-card{border-color:#cfaf716e;background:radial-gradient(ellipse at 50% 0,#5d4c302e,transparent 48%),#101c2b}
+.league-section[data-board-mode] .podium{position:relative;overflow:hidden}
+.league-section[data-board-mode] .league-tabs button{min-height:39px}
+.league-section[data-board-mode] .league-tabs button[aria-pressed="true"]{color:#fff0ce;border-color:#ceae75;background:linear-gradient(110deg,#454139,#242c37)}
+.competition-pair .my-week-rank {position:relative;overflow:hidden;border-color:#d5b8797a;background:radial-gradient(ellipse at 92% 6%,#dabb761f,transparent 68%),linear-gradient(120deg,#17263a,#111c2c)}
+.competition-pair .my-week-rank::after {content:"";position:absolute;right:-29px;bottom:-29px;width:62px;height:62px;border:1px solid #e6c7833b;box-shadow:0 0 0 6px #e6c7830a,0 0 0 12px #e6c78308;border-radius:50%}
+.my-week-rank strong{font-variant-numeric:tabular-nums;letter-spacing:-.045em}
+.weekly-standings li.metal-place-1 b{color:#f1d393}.weekly-standings li.metal-place-2 b{color:#dae6f8}.weekly-standings li.metal-place-3 b{color:#e4b193}
+.quiz-options button[data-official-option]:is(.graded-right,.graded-wrong){display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px;opacity:1!important}
+.quiz-options button.graded-right:disabled{color:#dcffe7!important;background:#193b33!important;border:1px solid #85cba2!important}
+.quiz-options button.graded-wrong:disabled{color:#ffe4e1!important;background:#442b35!important;border:1px solid #e99a99!important}
+.quiz-options button.graded-right::after,.quiz-options button.graded-wrong::after{display:none!important}
+.quiz-options .answer-verdict{font:600 10px/1.25 system-ui;max-width:54px;text-align:right;color:inherit}
+.quiz-options .checking-choice{outline:1px solid #ebc57d}
+@keyframes rc-signal{0%,100%{box-shadow:0 0 0 3px #e8c57825}55%{box-shadow:0 0 0 7px #e8c57806}}
+@keyframes rc-metal-pass{0%,35%{transform:translateX(-110%)}80%,100%{transform:translateX(110%)}}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.reduce-motion) .signal-dot,body:not(.reduce-motion) .league-section[data-board-mode="live"] .live-tag::before{animation:rc-signal 2.4s ease-in-out infinite}
+  body:not(.reduce-motion) .competition-live-banner::after,body:not(.reduce-motion) .league-section[data-board-mode] .podium.first::after{animation:rc-metal-pass 6.5s ease-in-out infinite}
+  body:not(.reduce-motion) .competition-live-banner:active{transform:scale(.985)}
+}
+.competition-live-banner .banner-arrow{width:10px;height:10px;border:solid #ebca88;border-width:1.5px 1.5px 0 0;transform:rotate(45deg);margin-right:5px}
+.league-section[data-board-mode="results"] .top-three{padding-top:9px;background:radial-gradient(ellipse at 50% 100%,#e7c47a17,transparent 70%)}
+.league-section[data-board-mode="results"] .podium.first{border-color:#e5c17a;box-shadow:0 0 22px #edc9761a,inset 0 1px #ffe8b4a6;background:linear-gradient(150deg,#625134,#332d2c 62%,#242933)!important}
+.league-section[data-board-mode="results"] .podium.first .avatar{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:2px solid #d5ae64;outline:1px solid #d4af6a70;outline-offset:3px;color:#f8dfaa;background:radial-gradient(circle at 35% 22%,#514939,#1e2835 65%);font:23px Georgia,serif}
+.league-section[data-board-mode="results"] .podium.first small{color:#fff0cb;font-weight:700}
+.league-section[data-board-mode] .podium:is(.second,.third)::after{content:"";position:absolute;inset:-30% -20%;pointer-events:none;transform:translateX(-120%);background:linear-gradient(110deg,transparent 40%,#dce7f21c,transparent 60%)}
+.league-section[data-board-mode] .podium.third::after{background:linear-gradient(110deg,transparent 44%,#dfa77721,transparent 57%)}
+@media(prefers-reduced-motion:no-preference){body:not(.reduce-motion) .league-section[data-board-mode] .podium.second::after{animation:rc-metal-pass 8s 1s ease-in-out infinite}body:not(.reduce-motion) .league-section[data-board-mode] .podium.third::after{animation:rc-metal-pass 9s 2s ease-in-out infinite}}
+.my-week-rank[data-place="1"]{border-color:#e8c27e;background:radial-gradient(ellipse at 92% 6%,#d2ac692c,transparent 68%),linear-gradient(120deg,#24303b,#151e2c)}
+.my-week-rank[data-place="2"] strong{color:#dce6f4}.my-week-rank[data-place="3"] strong{color:#e6b398}

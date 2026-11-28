@@ -1,8 +1,8 @@
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function rankPanel(stats,moved){
- return `<aside class="my-week-rank${moved?' rank-moved':''}"><small>My Weekly Rank</small>
+ return `<aside data-place="${Number(stats?.rank)||0}" class="my-week-rank${moved?' rank-moved':''}"><small>My Weekly Rank</small>
   <strong>${stats?.rank?'#'+stats.rank:'—'}</strong><span>${stats?.rank?stats.weeklyTotal+' weekly points':'Awaiting first score'}</span>
-  ${stats?.open?'<small class="rank-live">● Live</small>':''}</aside>`;
+  ${stats?.open?'<small class="rank-live">● Live</small>':stats?.publishedAt?'<small class="rank-live">Final standing</small>':''}</aside>`;
 }
 export function standingsPanel(stats){
  const rows=stats?.students||[];
