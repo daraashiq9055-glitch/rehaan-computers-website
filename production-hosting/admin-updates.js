@@ -1,0 +1,58 @@
+import {updatesConfig as config} from './updates-config.js';
+export function mountUpdates(host,app,getMonth=()=>new Date().toISOString().slice(0,7)){
+ host.innerHTML='<header class="updates-premium-head"><div><span class="workspace-eyebrow">LIVE WEBSITE REACH</span><h3>Followers & visitors</h3><p>Current browser followers and privacy-safe monthly visitors, ready whenever you open Reports.</p></div><span class="updates-live"><i></i> Live overview</span></header><div class="updates-live-grid"><article class="updates-metric follower-metric"><span>FOLLOWING REHAAN</span><strong id="updatesFollowerValue">—</strong><small id="updatesCount" role="status">Connecting securely…</small><button id="updatesStats" type="button">Refresh followers</button></article><article class="updates-metric visitor-metric"><span>UNIQUE THIS MONTH</span><strong id="updatesVisitorValue">—</strong><small id="updatesVisitorStatus" role="status">Loading selected month…</small><button id="updatesVisits" type="button">Refresh visitors</button></article></div><section id="websiteVisitReport" hidden><div class="visit-chart-head"><div class="visit-summary"></div><span>Each bar shows browsers first seen that day</span></div><div class="visit-bars" aria-label="New anonymous website visitors by day"></div><p class="next-report-limits">Repeat visits from the same browser during the selected month count once. Different devices, private browsing or cleared browser storage may count separately. No visitor identity is stored.</p></section><div class="updates-actions"><button id="updatesTest" type="button">Test on this browser</button></div><p id="updatesTestStatus" role="status">Follow the homepage on this browser first, then send yourself a private test.</p><form id="updatesForm"><div class="next-controls"><label>Notification title<input name="title" required maxlength="100" value="Rehaan Computers"></label><label>Website path<input name="path" required maxlength="200" value="/"></label></div><label>Short announcement<textarea name="body" required maxlength="240" rows="3" placeholder="New evening batch starts Monday. Visit our website for details."></textarea></label><div class="notification-device-preview" aria-live="polite"><img src="visitor/assets/rehaan-notification-192.png" alt=""><div><small>REHAAN COMPUTERS · NOW</small><strong id="updatesPreviewTitle">Rehaan Computers</strong><p id="updatesPreview">Write a short announcement to preview it here.</p><span>Open website →</span></div></div><button type="submit" disabled>Review & publish public update</button><p id="updatesSendStatus" role="status"></p></form>';
+ const $=s=>host.querySelector(s),form=$('#updatesForm');let id=null,fingerprint=null,busy=false;
+ async function request(path,data){const uid=app.identity()?.uid;if(!uid)throw Error('Sign in again.');const token=await app.idToken();if(app.identity()?.uid!==uid)throw Error('Session changed.');const response=await fetch(config.endpoint+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+token,'X-Admin-UID':uid,...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{}),signal:AbortSignal.timeout(120000)});const result=await response.json();if(app.identity()?.uid!==uid||!host.isConnected)throw Error('Session changed.');if(!response.ok)throw Error(result.error||'Update service unavailable.');return result;}
+ $('#updatesStats').onclick=async()=>{const b=$('#updatesStats'),value=$('#updatesFollowerValue');b.disabled=true;try{const r=await request('/admin/stats');value.textContent=r.subscribedBrowsers.toLocaleString('en-IN');value.classList.remove('metric-arrive');requestAnimationFrame(()=>value.classList.add('metric-arrive'));$('#updatesCount').textContent='Subscribed browsers · updated '+new Date(r.asOf).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});form.querySelector('[type=submit]').disabled=false;}catch(error){$('#updatesCount').textContent=error.message;}finally{b.disabled=false;}};
+ $('#updatesVisits').onclick=async()=>{const button=$('#updatesVisits'),section=$('#websiteVisitReport'),value=$('#updatesVisitorValue'),status=$('#updatesVisitorStatus');button.disabled=true;try{const month=getMonth(),r=await request('/admin/visits?month='+encodeURIComponent(month)),max=Math.max(1,...r.days.map(day=>day.visitors));value.textContent=r.uniqueBrowsers.toLocaleString('en-IN');value.classList.remove('metric-arrive');requestAnimationFrame(()=>value.classList.add('metric-arrive'));status.textContent='Anonymous browsers · '+month;section.hidden=false;section.querySelector('.visit-summary').innerHTML='<strong>'+r.uniqueBrowsers.toLocaleString('en-IN')+'</strong><span> unique browsers in '+month+'</span>';section.querySelector('.visit-bars').innerHTML=r.days.map((day,index)=>`<button type="button" data-visit-day="${day.day}" data-visit-count="${day.visitors}" style="--visit-height:${Math.max(8,Math.round(day.visitors/max*100))}%;--visit-delay:${index*35}ms"><i></i><small>${day.day.slice(8)}</small><b>${day.visitors}</b></button>`).join('')||'<p>No recorded visitors for this month.</p>';section.querySelectorAll('[data-visit-day]').forEach(bar=>bar.onclick=()=>{document.querySelector('#visitDayDialog')?.remove();const dialog=document.createElement('dialog');dialog.id='visitDayDialog';dialog.className='next-dialog';dialog.innerHTML=`<header class="report-dialog-head"><div><span class="workspace-eyebrow">WEBSITE VISITS</span><h2>${bar.dataset.visitDay}</h2></div><button type="button" data-close aria-label="Close visit details">×</button></header><p><strong>${Number(bar.dataset.visitCount).toLocaleString('en-IN')}</strong> new anonymous browsers were first recorded on this day.</p><p class="next-report-limits">A returning browser is counted only once during the selected month. No visitor identity is stored.</p>`;dialog.onclick=event=>{if(event.target.closest('[data-close]'))dialog.close();};dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();});}catch(error){status.textContent=error.message;}finally{button.disabled=false;}};
+ $('#updatesTest').onclick=async()=>{
+  const button=$('#updatesTest'),status=$('#updatesTestStatus'),uid=app.identity()?.uid;let stored;
+  try{stored=JSON.parse(localStorage.getItem('rehaan-browser-updates-v1')||'null');}catch{}
+  if(!uid||!stored?.subscribed||!stored.token||!stored.secret){status.textContent='Open the homepage in this browser and choose Follow for updates first, then return here.';return;}
+  button.disabled=true;let unsubscribe=()=>{},received=false;const testId=crypto.randomUUID();
+  try{
+   status.textContent='Preparing your private browser test…';
+   const [{initializeApp,getApps},{getMessaging,isSupported,onMessage}]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.2.1/firebase-messaging.js')]);
+   if(!await isSupported())throw Error('This browser does not support notifications.');
+   if(app.identity()?.uid!==uid||!host.isConnected)throw Error('Session changed.');
+   const client=getApps().find(a=>a.name==='website-updates')||initializeApp(config.firebase,'website-updates');
+   unsubscribe=onMessage(getMessaging(client),async payload=>{
+    const data=payload.data;
+    if(data?.testId!==testId||received||app.identity()?.uid!==uid||!host.isConnected)return;
+    received=true;
+    status.textContent='Private test arrived. Asking this device to display a notification…';
+    try{
+     if(Notification.permission!=='granted')throw Error('Allow notifications for this site in Chrome.');
+     const registration=await navigator.serviceWorker.getRegistration('/website-updates/');
+     if(!registration?.active)throw Error('Open the Rehaan Computers homepage and follow updates again to reconnect this browser.');
+     if(app.identity()?.uid!==uid||!host.isConnected)return;
+     await registration.showNotification(String(data.title||'Rehaan Computers').slice(0,100),{
+      body:String(data.body||'Test update from Rehaan Computers.').slice(0,240),
+      icon:'/visitor/assets/rehaan-notification-192.png?v=rc-brand-1',
+      badge:'/visitor/assets/rehaan-notification-badge.png?v=rc-brand-1',
+      tag:'rehaan-private-notification-test',
+      data:{path:'/'}
+     });
+     status.textContent='Private test received. Check your device notifications and tap the test update.';
+    }catch(error){
+     status.textContent='Private test received, but Chrome could not display it. '+(error?.message||'Check your notification settings.');
+    }
+   });
+   await request('/admin/test',{token:stored.token,secret:stored.secret,testId});
+   if(!received)status.textContent='Test accepted for this browser only. Waiting for arrival; also check your device notifications. Acceptance alone does not confirm delivery.';
+   setTimeout(unsubscribe,60000);
+  }catch(error){unsubscribe();status.textContent=error.message;}finally{button.disabled=false;}
+ };
+ form.oninput=()=>{if(busy)return;id=null;fingerprint=null;form.querySelector('[type=submit]').textContent='Review & publish public update';$('#updatesPreviewTitle').textContent=form.elements.title.value||'Rehaan Computers';$('#updatesPreview').textContent=form.elements.body.value||'Write a short announcement to preview it here.';};
+ form.onsubmit=async event=>{event.preventDefault();if(busy)return;const fields={title:form.elements.title.value.trim(),body:form.elements.body.value.trim(),path:form.elements.path.value.trim()},value=JSON.stringify(fields),status=$('#updatesSendStatus');let url;try{url=new URL(fields.path,location.origin);}catch{status.textContent='Enter a path on this website, such as /#courses.';return;}if(!fields.path.startsWith('/')||fields.path.startsWith('//')||url.origin!==location.origin){status.textContent='Only paths on this website are allowed.';return;}
+ if(!confirm('Publish this announcement on the public Student Portal and send it to subscribed devices?\n\n'+fields.title+'\n'+fields.body+'\n'+fields.path+'\n\nThis sends a real notification and cannot be recalled.'))return;
+ if(!id||fingerprint!==value){id=crypto.randomUUID();fingerprint=value;}
+ busy=true;for(const input of form.elements)input.disabled=true;status.textContent='Publishing to the Student Portal and sending to followers…';
+ try{let accepted=0,unknown=0,expired=0,r;do{r=await request('/admin/send',{id,...fields,publishToPortal:true});accepted+=r.accepted;unknown+=r.unknown;expired+=r.expired;status.textContent='Sending to all current followers… '+r.remaining+' remaining.';if(r.remaining)await new Promise(resolve=>setTimeout(resolve,180));}while(r.remaining);status.textContent=(r.published?'Published on the Student Portal. ':'')+accepted+' accepted by the notification provider; '+unknown+' uncertain ('+r.uncertainTotal+' uncertain overall); '+expired+' expired. All current followers were processed. Acceptance is not proof of delivery or reading.';form.querySelector('[type=submit]').textContent='Update processed';form.dataset.complete='true';}
+ catch(error){status.textContent=error.message+' Retry uses the same update ID to avoid repeating completed sends.';}
+ finally{busy=false;for(const input of form.elements)input.disabled=false;if(form.dataset.complete==='true'){form.querySelector('[type=submit]').disabled=true;delete form.dataset.complete;}}
+ };
+ form.addEventListener('input',()=>{if(!busy)form.querySelector('[type=submit]').disabled=false;});
+ queueMicrotask(()=>{$('#updatesStats').click();$('#updatesVisits').click();});
+ const liveRefresh=setInterval(()=>{if(!host.isConnected){clearInterval(liveRefresh);return;}if(app.identity()&&!busy){$('#updatesStats').click();$('#updatesVisits').click();}},60000);
+}

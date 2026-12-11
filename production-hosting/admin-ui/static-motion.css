@@ -1,0 +1,12 @@
+/* Keep administrative forms and navigation still. */
+body.admin-page,
+body.admin-page *,
+body.admin-page *::before,
+body.admin-page *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+body.admin-page .next-brief {
+  display: none !important;
+}

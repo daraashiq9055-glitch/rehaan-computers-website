@@ -1,0 +1,203 @@
+/* =========================================================
+   REHAAN COMPUTERS — PREMIUM ANIMATION LAYER
+   Load AFTER style.css (index.html only — admin.html does
+   not need it). Keep the @keyframes names in sync with the
+   inline reveal script in index.html.
+========================================================= */
+
+@keyframes floatY {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+}
+
+@keyframes shine {
+    to { background-position: 200% center; }
+}
+
+@keyframes scrollX {
+    to { transform: translateX(-50%); }
+}
+
+@keyframes pulseDot {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(109, 224, 140, 0.5); }
+    70% { box-shadow: 0 0 0 8px rgba(109, 224, 140, 0); }
+}
+
+@keyframes glowPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(214, 173, 85, 0); }
+    50% { box-shadow: 0 0 44px rgba(214, 173, 85, 0.2); }
+}
+
+
+/* ---------- moving elements ---------- */
+
+.hero-banner { animation: floatY 7s ease-in-out infinite; }
+
+.hero-aura-one { animation: floatY 11s ease-in-out infinite; }
+.hero-aura-two { animation: floatY 14s ease-in-out infinite reverse; }
+
+.hero-content h1 span {
+    background-image: linear-gradient(110deg, #fff 0%, var(--gold-light) 25%, #fff 50%, var(--gold-light) 75%, #fff 100%);
+    background-size: 200% auto;
+    animation: shine 7s linear infinite;
+}
+
+.live-dot { animation: pulseDot 1.8s infinite; }
+
+.banner-status::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 6px;
+    vertical-align: 1px;
+    border-radius: 50%;
+    background: #9bf0b0;
+    animation: pulseDot 1.8s infinite;
+}
+
+.notice-card { animation: glowPulse 3.4s ease-in-out infinite; }
+
+
+/* ---------- skills marquee ---------- */
+
+.marquee {
+    overflow: hidden;
+    padding: 19px 0;
+    background: #0a0a0a;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+
+.marquee-track {
+    display: flex;
+    width: max-content;
+    animation: scrollX 36s linear infinite;
+}
+
+.marquee:hover .marquee-track { animation-play-state: paused; }
+
+.marquee span {
+    white-space: nowrap;
+    padding-left: 26px;
+    color: #96938c;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.marquee span::after {
+    content: "\2726";
+    margin-left: 52px;
+    color: var(--gold);
+}
+
+
+/* ---------- card shine sweep ---------- */
+
+.course-card::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    transform: scaleX(0);
+    transition: transform 0.45s ease;
+    pointer-events: none;
+}
+
+.course-card:hover::after { transform: scaleX(1); }
+
+.schedule-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), rgba(214, 173, 85, 0.09), transparent 65%);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+}
+
+.schedule-card { position: relative; overflow: hidden; }
+.schedule-card:hover::after { opacity: 1; }
+
+
+/* ---------- photo drift (Ken Burns) ---------- */
+
+@keyframes kenburns {
+    from { transform: scale(1); }
+    to { transform: scale(1.06); }
+}
+
+.hero-photo,
+.cta-band-bg { animation: kenburns 34s ease-in-out infinite alternate; }
+
+
+
+
+/* ---------- scroll reveal ---------- */
+
+.reveal-ready .reveal {
+    opacity: 0;
+    transform: translateY(26px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.reveal-ready .reveal.in {
+    opacity: 1;
+    transform: none;
+}
+
+
+/* ---------- reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    html { scroll-behavior: auto; }
+
+    .reveal-ready .reveal {
+        opacity: 1;
+        transform: none;
+    }
+
+    .hero-banner,
+    .hero-photo,
+    .cta-band-bg,
+    .hero-aura-one,
+    .hero-aura-two,
+    .hero-content h1 span,
+    .live-dot,
+    .banner-status::before,
+    .notice-card,
+    .marquee-track {
+        animation: none !important;
+    }
+
+}
+
+/* mobile: plain bright-gold headline span (gradient-clip turns muddy over the photo) */
+@media (max-width: 700px) {
+    .hero-content h1 span {
+        background-image: none !important;
+        animation: none !important;
+        -webkit-background-clip: border-box;
+        background-clip: border-box;
+        -webkit-text-fill-color: #F6D98C;
+        color: #F6D98C;
+        filter: none;
+        text-shadow: 0 2px 16px rgba(0,0,0,0.95), 0 1px 2px rgba(0,0,0,0.9);
+    }
+}

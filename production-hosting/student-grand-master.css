@@ -1,0 +1,188 @@
+.rc-grand-owner {
+ color: #ffe6b5;
+ background: linear-gradient(111deg,#f4dcaa 15%,#f4dcaa 39%,#fff7e3 50%,#f4dcaa 63%,#f4dcaa 87%) 100% 50% / 225% 100%;
+ background-clip: text;
+ -webkit-text-fill-color: transparent;
+ animation: rc-grand-name-sheen 5.6s ease-in-out infinite;
+}
+@keyframes rc-grand-name-sheen {
+ 0%, 18% { background-position: 100% 50%; }
+ 52%, 100% { background-position: 0 50%; }
+}
+.rc-grand-emblem {
+ display: inline-block;
+ flex: 0 0 auto;
+ width: 2rem;
+ aspect-ratio: 1;
+ border-radius: 50%;
+ background: url("student-grand-master/badge.webp") 47% 50% / 128% no-repeat;
+ vertical-align: middle;
+}
+#studentHeaderBadge[data-level="Grand Master"] { display:inline-flex; align-items:center; gap:.3rem; }
+#studentHeaderBadge[data-level="Grand Master"] .rc-grand-emblem { width:1.4rem; }
+.rc-master-pair {
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ align-items:stretch;
+ gap:8px;
+ margin:8px 0 0;
+ padding:0;
+ list-style:none;
+}
+.rc-master-pair > .award-tile.award-level-6 { grid-column:auto; }
+.rc-master-pair > .rc-grand-tile {
+ --award:#d9dcff;
+ --tile-glow:#9ba8f79c;
+ --tile-pulse:1.22;
+ --tile-delay:-1.4s;
+ border-color:#a5add573;
+ background:radial-gradient(ellipse at top,#302c45,#171a2b 85%);
+}
+.rc-master-pair .rc-grand-tile .rc-grand-emblem { width:2.5rem; }
+.rc-master-pair .rc-grand-tile .rc-badge-tile-icon { border-color:transparent; }
+.rc-master-pair .rc-grand-tile.is-earned { border-color:#c3c8f0; }
+.rc-master-detail {
+ position:relative;
+ isolation:isolate;
+ border:1px solid color-mix(in srgb,var(--badge-color),transparent 61%);
+ border-radius:16px;
+ background:
+  radial-gradient(ellipse at 22% 49%,color-mix(in srgb,var(--badge-color),transparent 86%),transparent 60%),
+  linear-gradient(135deg,#1c1c2c,#0c111e 76%);
+}
+.rc-master-detail .rc-badge-dismiss { z-index:1; }
+.rc-grand-detail .rc-badge-caption em { color:#eef1ff; }
+.rc-master-art {
+ position:relative;
+ display:grid;
+ place-items:center;
+ width:min(100%,178px);
+ aspect-ratio:1;
+ margin:auto;
+}
+.rc-master-art .rc-grand-emblem { width:77%; }
+.rc-master-art.has-grand-artwork .rc-grand-emblem { visibility:hidden; }
+.rc-master-celebration {
+ --master-edge:#d4ac68;
+ --master-text:#ffebbd;
+ --master-glow:#8d5f37;
+ width:min(92vw,440px);
+ max-height:calc(100dvh - 24px);
+ padding:0;
+ border:1px solid var(--master-edge);
+ border-radius:22px;
+ color:var(--master-text);
+ background:#111119;
+ box-shadow:0 30px 100px #0009;
+ overflow:auto;
+}
+.rc-grand-celebration {
+ --master-edge:#a7b2e5;
+ --master-text:#ecedff;
+ --master-glow:#566399;
+}
+.rc-master-celebration::backdrop { background:#070910d9; }
+.rc-master-celebration-frame {
+ position:relative;
+ isolation:isolate;
+ display:grid;
+ justify-items:center;
+ gap:clamp(8px,2vh,18px);
+ overflow:hidden;
+ padding:clamp(14px,4.5vh,37px) clamp(15px,5vw,40px);
+ text-align:center;
+ background:
+  radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--master-glow),transparent 54%),transparent 60%),
+  linear-gradient(145deg,#211d2b,#10101a 65%);
+}
+.rc-master-celebration-frame::before {
+ content:"";
+ position:absolute;
+ inset:7px;
+ z-index:-1;
+ border:1px solid color-mix(in srgb,var(--master-edge),transparent 72%);
+ border-radius:16px;
+ pointer-events:none;
+}
+.rc-master-celebration-medal {
+ position:relative;
+ width:min(70vw,38vh,235px);
+ aspect-ratio:1;
+ display:grid;
+ place-items:center;
+}
+.rc-master-celebration-medal .rc-master-art,
+.rc-master-celebration-medal .rc-elite-stage { width:100%; }
+.rc-master-celebration-rays,
+.rc-master-celebration-sparks {
+ position:absolute;
+ inset:0;
+ z-index:-1;
+ pointer-events:none;
+}
+.rc-master-celebration-rays {
+ background:conic-gradient(from 22deg at 50% 36%,transparent,var(--master-glow),transparent 80deg 158deg,var(--master-glow),transparent 245deg);
+ mask-image:radial-gradient(ellipse at 50% 36%,#000 4%,transparent 67%);
+}
+.rc-master-celebration-sparks { top:8%; height:58%; }
+.rc-master-celebration-sparks i {
+ position:absolute;
+ left:50%;
+ top:50%;
+ width:4px;
+ height:4px;
+ border-radius:50%;
+ background:var(--master-text);
+ box-shadow:0 0 10px var(--master-edge);
+ opacity:0;
+}
+.rc-master-celebration-copy { width:100%; }
+.rc-master-celebration-copy h2 {
+ margin:0 0 .3em;
+ color:var(--master-text);
+ font:500 clamp(28px,8vw,47px)/1.05 Georgia,serif;
+ letter-spacing:-.035em;
+}
+.rc-master-celebration-copy p { margin:.45em 0; color:#e3dce6; font-size:.88rem; }
+.rc-master-celebration-copy strong { color:var(--master-text); }
+.rc-master-celebration-copy button {
+ min-height:44px;
+ margin-top:clamp(8px,2.8vh,20px);
+ padding:8px 30px;
+ border:1px solid var(--master-edge);
+ border-radius:999px;
+ background:#171723;
+ color:var(--master-text);
+ font:inherit;
+ cursor:pointer;
+}
+.rc-master-celebration-copy button:focus-visible { outline:2px solid var(--master-text); outline-offset:3px; }
+@keyframes rc-master-arrive {
+ from { opacity:0; transform:translateY(12px) scale(.97); }
+ to { opacity:1; transform:none; }
+}
+@keyframes rc-master-lustre {
+ 0% { opacity:0; transform:rotate(-16deg) scale(.9); }
+ 43% { opacity:.68; }
+ 100% { opacity:.32; transform:rotate(14deg) scale(1.16); }
+}
+@keyframes rc-master-spark {
+ 0% { opacity:0; transform:rotate(var(--at)) translateY(10px); }
+ 30% { opacity:.9; }
+ to { opacity:0; transform:rotate(var(--at)) translateY(min(29vw,128px)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+ body:not(.reduce-motion) .rc-master-detail,
+ body:not(.reduce-motion) .rc-master-celebration[open] { animation:rc-master-arrive .6s cubic-bezier(.19,.75,.25,1) both; }
+ body:not(.reduce-motion) .rc-master-celebration-rays { animation:rc-master-lustre 2.2s ease-out both; }
+ body:not(.reduce-motion) .rc-master-celebration-sparks i { animation:rc-master-spark 1.5s var(--spark-delay) ease-out both; }
+ body:not(.reduce-motion) .rc-elite-celebration .rc-elite-stage .rays { animation:rc-elite-orbit 32s linear infinite; }
+ body:not(.reduce-motion) .rc-elite-celebration .rc-elite-stage > i { animation:rc-elite-starlight 3.3s var(--delay) ease-in-out infinite; }
+}
+body.reduce-motion .rc-grand-owner { animation:none; }
+@media (prefers-reduced-motion: reduce) { .rc-grand-owner { animation:none; } }
+@media (min-width:840px) {
+ .quiz-awards .award-grid { grid-template-columns:repeat(6,minmax(0,1fr)) !important; }
+}
+
+.rc-grand-chip .rc-grand-emblem { width:1.12rem; }

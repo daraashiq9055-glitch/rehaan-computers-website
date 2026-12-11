@@ -1,0 +1,135 @@
+.student-portal-link {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 41px;
+  padding: 8px 12px;
+  border: 1px solid #e9c66d;
+  border-radius: 12px;
+  background: linear-gradient(125deg, #163b5b, #0b2035 62%, #183956);
+  color: #f7e8bd !important;
+  font-size: 11px;
+  font-weight: 750;
+  text-decoration: none;
+  white-space: nowrap;
+  animation: rc-portal-aura 4.2s ease-in-out infinite;
+}
+
+.student-portal-link::before {
+  position: absolute;
+  inset: -180%;
+  z-index: -2;
+  background: conic-gradient(from 0deg, transparent 245deg, #fff8dc 286deg, #b9dfff 307deg, transparent 335deg);
+  pointer-events: none;
+  content: "";
+  animation: rc-portal-orbit 5s linear infinite;
+}
+
+.student-portal-link::after {
+  position: absolute;
+  inset: 1.5px;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(120deg, #173b59, #0b2035 55%, #143553);
+  pointer-events: none;
+  content: "";
+}
+
+.student-portal-icon {
+  color: #efcf79;
+  font-size: 15px;
+  filter: drop-shadow(0 0 5px #efcf79aa);
+}
+
+#mainNav > .student-portal-link,
+.student-mobile-float {
+  display: none;
+}
+
+.student-portal-link:focus-visible,
+.student-mobile-float:focus-visible {
+  outline: 2px solid #ffe4a2;
+  outline-offset: 4px;
+}
+
+@keyframes rc-portal-aura {
+  0%, 100% { box-shadow: 0 0 0 1px #f6d68b22, 0 5px 22px #d6ad6b22; }
+  50% { box-shadow: 0 0 0 2px #f6d68b42, 0 8px 29px #d6ad6b46; }
+}
+
+@keyframes rc-portal-orbit {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 950px) {
+  #mainNav > .student-portal-link { display: flex; }
+}
+
+@media (max-width: 700px) {
+  .header-actions > .student-portal-link,
+  .whatsapp-contacts { display: none; }
+  .student-mobile-float {
+    position: fixed;
+    z-index: 79;
+    right: 14px;
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid #f1ce7b;
+    border-radius: 40px;
+    background: linear-gradient(120deg, #153b5a, #081b2d);
+    color: #ffe5a9;
+    font-size: 12px;
+    font-weight: 750;
+    text-decoration: none;
+    animation: rc-portal-aura 4.2s ease-in-out infinite;
+  }
+
+  body:has(dialog[open], #compareTray:not([hidden]), #paymentModal:not([hidden]), #paymentSuccessModal:not([hidden])) .student-mobile-float {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-portal-link,
+  .student-portal-link::before,
+  .student-mobile-float { animation: none; }
+}
+
+/* Keep the marquee on a single moving layer. */
+.skills-window { -webkit-mask-image: none; mask-image: none; contain: paint; }
+.skills-track { animation-name: rc-skills-slide; will-change: auto; }
+@keyframes rc-skills-slide { to { transform: translate3d(-50%,0,0); } }
+.rc-motion-offscreen .skills-track,
+.rc-motion-offscreen *,
+.rc-motion-offscreen *::before,
+.rc-motion-offscreen *::after,
+html.rc-motion-hidden .skills-track { animation-play-state: paused !important; }
+
+.student-portal-link,
+.student-mobile-float { animation: none; box-shadow: 0 5px 18px #d6ad6b2a; }
+.student-portal-link::before { animation-play-state: paused; }
+.student-portal-link:is(:hover, :focus-visible)::before { animation-play-state: running; }
+
+@media (max-width: 760px) {
+  .apply-special::before,
+  .apply-hero::after,
+  .apply-special .apply-label::after,
+  .studio-halo,
+  .studio-ring,
+  .studio-screen::before,
+  .studio-screen::after { animation: none !important; }
+  .studio-halo { filter: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skills-track,
+  .student-portal-link::before { animation: none !important; }
+}

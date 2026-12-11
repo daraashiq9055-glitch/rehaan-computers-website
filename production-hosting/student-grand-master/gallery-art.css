@@ -1,0 +1,7 @@
+@import url("./reveal.css");
+main { position:absolute; inset:0; }
+main[hidden] { display:none; }
+:host-context(body.reduce-motion) main *,
+:host-context(body.reduce-motion) main *::before { animation:none !important; transition:none !important; }
+:host-context(body.reduce-motion) .playing .reveal,
+:host-context(body.reduce-motion) .playing .title-veil { opacity:0; }
